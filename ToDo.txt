@@ -1,4 +1,1 @@
-- Move players and ball into seperate files and classes
-- Add game over and starting screen
-- Add finish sound when game is over
 - Bug: Sometimes when the ball hits the player in a certain angle it generates multiple hits and moves through the player
