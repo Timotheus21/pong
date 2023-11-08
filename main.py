@@ -74,7 +74,7 @@ pygame.init()
 clock = pygame.time.Clock()
 
 # Set up the game window
-WINDOW_WIDTH = 900
+WINDOW_WIDTH = 950
 WINDOW_HEIGHT = 600
 window = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
 pygame.display.set_caption("Pong")
