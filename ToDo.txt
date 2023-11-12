@@ -1,1 +1,4 @@
-- Bug: Sometimes when the ball hits the player in a certain angle it generates multiple hits and moves through the player
+- Max. length for Player Names
+- Center all texts correctly (with rectangles around texts maybe)
+- Fix and display scoreboard (matchtime is not correct)
+- Fix that the ball can't enter players (sprites instead of drawn rectangles maybe)
