@@ -140,7 +140,7 @@ WINDOW = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
 pygame.display.set_caption("Pong")
 
 # Set up the ball and players by directly creating rectangles, first position then own size
-ball = pygame.Rect(WINDOW_WIDTH/2-9, WINDOW_HEIGHT/2-9, 18, 18)
+ball = pygame.Rect(WINDOW_WIDTH/2-10, WINDOW_HEIGHT/2-10, 20, 20)
 player_left = pygame.Rect(10, WINDOW_HEIGHT/2-45, 20, 90)
 player_right = pygame.Rect(WINDOW_WIDTH-30, WINDOW_HEIGHT/2-45, 20, 90)
 
@@ -243,12 +243,12 @@ while running:
             WINDOW.blit(reset_text, (WINDOW_WIDTH//2 - reset_text.get_width() // 2, 240))
     else:
         # Drawing the start screen
-        instructions_left = SCORE_FONT.render(f'Left Player = W & S Key', False, WHITE)
-        instructions_right = SCORE_FONT.render(f'Right Player = I & K or Arrowkeys', False, WHITE)
-        WINDOW.blit(GAME_NAME, (WINDOW_WIDTH//2 - GAME_NAME.get_width() // 2, 120))
+        instructions_left = SCORE_FONT.render(f'Left Player   =   W  &  S  Key', False, WHITE)
+        instructions_right = SCORE_FONT.render(f'Right Player   =   I  &  K  or  Arrowkeys', False, WHITE)
+        WINDOW.blit(GAME_NAME, (WINDOW_WIDTH//2 - GAME_NAME.get_width() // 2, 100))
         WINDOW.blit(instructions_left,(WINDOW_WIDTH//2 - instructions_left.get_width() // 2, 280))
         WINDOW.blit(instructions_right,(WINDOW_WIDTH//2 - instructions_right.get_width() // 2, 340))
-        WINDOW.blit(START_PROMPT, (WINDOW_WIDTH//2 - START_PROMPT.get_width() // 2, 460))
+        WINDOW.blit(START_PROMPT, (WINDOW_WIDTH//2 - START_PROMPT.get_width() // 2, 500))
 
     # Checking the score and stopping the game if it reaches 5
     if player_left_score == 5 or player_right_score == 5:
