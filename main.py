@@ -56,6 +56,7 @@ def players_reset():
     player_speed_left = 0
     player_speed_right = 0
 
+# Resets the score to 0
 def score_reset():
     global player_left_score, player_right_score
     player_left_score = 0
@@ -74,6 +75,9 @@ def player_boundaries():
 
 # Gets the player name and returns it
 def get_player_name(text,nr):
+    max_length = 15
+    placeholder = " . . . ."
+    text = placeholder
     start = score_font.render(f'Enter Your Name {nr}', False, white)
     active = True
     while active:
@@ -81,49 +85,47 @@ def get_player_name(text,nr):
             if event.type == pygame.QUIT:
                 pygame.quit()
                 quit()
-            # If the user pressed a key
-            if event.type == pygame.KEYDOWN:
-                # If the key is backspace
+            if event.type == pygame.KEYDOWN: # If a key is pressed
+                if text == placeholder:
+                    text = "" # Empty the text
                 if event.key == pygame.K_BACKSPACE:
-                    # Get the text input from 0 to -1 i.e. end.
-                    text = text[:-1]
-                # If the key is return
-                elif event.key == pygame.K_RETURN:
+                    text = text[:-1] # Remove the last character
+                elif event.key == pygame.K_RETURN: # If the key is enter
                     if not text == "":
                         active = False
                 else:
-                    text += event.unicode
-        # Re-render the text.
+                    if len(text) < max_length: # If the text is not longer than the max length
+                        text += event.unicode # unicode is the character that was pressed
+
         txt_surface = score_font.render(text, False, white)
-        # Blit the text.
+        text_y = input_box.y + input_box.height/2 - txt_surface.get_height()/2
         window.fill(background_color)
-        window.blit(game_name, (WINDOW_WIDTH/2-60, 100))
-        window.blit(start, (WINDOW_WIDTH/2-150, 240))
-        window.blit(txt_surface, (input_box.x+5, input_box.y+5))
-        # Blit the input_box rect.
+        window.blit(game_name, (WINDOW_WIDTH//2 - game_name.get_width() // 2, 100))
+        window.blit(start, (WINDOW_WIDTH//2 - start.get_width() // 2, 240))
+        window.blit(txt_surface, (input_box.x+5, text_y))
         pygame.draw.rect(window, white, input_box, 2)
         pygame.display.flip()
     return text
 
-
 # Loads the txt file with the scores and returns the list
 def load_scores():
-    if os.path.exists(score_file):
-        with open(score_file, 'r') as f:
-            scores = [line.strip().split(',') for line in f]
-            return [(s[0], float(s[1])) for s in scores]
+    if os.path.exists(score_file): # Check if the file exists
+        with open(score_file, 'r') as file:
+            scores = [line.strip().split(',') for line in file] # Split each line into a list
+            return [(s[0], float(s[1])) for s in scores] # Convert the second element to a float
     else:
         return []
 
 # Saves the scores to the txt file
 def save_scores(scores):
-    with open(score_file, 'w') as f:
+    with open(score_file, 'w') as file:
         for name, match_time in scores:
-            f.write(f'{name},{match_time}\n')
+            file.write(f'{name}, {match_time}\n')
 
 # Updates the scores and sorts them and only keeps the top 5
 def update_scores(name, match_time):
     scores = load_scores()
+    match_time = round(float(match_time), 2)
     scores.append((name, match_time))
     scores.sort(key=lambda s: s[1]) # sort by match_time, 1 index in the list, 0 is name
     scores = scores[:5] # only keep the top 5 scores using slicing
@@ -152,7 +154,6 @@ hit_sound = pygame.mixer.Sound('sounds/hit.mp3')
 score_sound = pygame.mixer.Sound('sounds/score.mp3')
 finish_sound = pygame.mixer.Sound('sounds/finish.mp3')
 score_font = pygame.font.Font('font/Pixeltype.ttf', 40)
-font_size = 40
 game_over_font = pygame.font.Font('font/Pixeltype.ttf', 80)
 input_box = pygame.Rect(WINDOW_WIDTH/2-150, WINDOW_HEIGHT/2-25, 300, 50)
 
@@ -160,6 +161,7 @@ input_box = pygame.Rect(WINDOW_WIDTH/2-150, WINDOW_HEIGHT/2-25, 300, 50)
 reset = True
 playing = False
 game_over = False
+score_saved = False
 score_file = "scores.txt"
 ball_speed_x = 6 * random.choice((1,-1))
 ball_speed_y = 6 * random.choice((1,-1))
@@ -167,10 +169,11 @@ player_speed_left = 0
 player_speed_right = 0
 player_left_score = 0
 player_right_score = 0
+start_time = None
 start = score_font.render(f'Press Enter To Start', False, white)
 game_name = game_over_font.render(f'PONG',False, white)
 
-# Set up the game loop
+# Main game loop
 running = True
 # Get the player names
 player_left_name = get_player_name("","Player 1")
@@ -180,17 +183,21 @@ while running:
         if event.type == pygame.QUIT:
             running = False
 
-        # Handle keypresses for both players and starts the game
+        # Start the game if enter is pressed
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RETURN and (playing == False or game_over):
                 playing = True
                 game_over = False
-                score_reset()
+                score_saved = False
+                score_reset() # Reset the score
+                start_time = time.time() # Save the start time
 
+        # Reset the game if space is pressed
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_SPACE and playing and reset and game_over == False:
                 reset = False
 
+        # Handle keypresses for both players
         if playing and reset == False:
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_w:
@@ -226,54 +233,69 @@ while running:
     window.fill(background_color)
 
     if playing:
-        # Timer
-        start_time = time.time()
-
         # Drawing and coloring the rectangles and the ball as a ellipse, and the middle line
         pygame.draw.rect(window, white, player_left)
         pygame.draw.rect(window, white, player_right)
         pygame.draw.ellipse(window, white, ball)
         pygame.draw.aaline(window, white, (WINDOW_WIDTH/2,0), (WINDOW_WIDTH/2, WINDOW_HEIGHT))
 
-        # Drawing and updating the Score
+        # Drawing and updating the score
         player_left_text = score_font.render(f'{player_left_score}', False, white)
-        window.blit(player_left_text,(WINDOW_WIDTH/2-40, WINDOW_HEIGHT/2-10))
+        window.blit(player_left_text,(WINDOW_WIDTH/2-60, WINDOW_HEIGHT/2-20))
 
         player_right_text = score_font.render(f'{player_right_score}', False, white)
-        window.blit(player_right_text,(WINDOW_WIDTH/2+30, WINDOW_HEIGHT/2-10))
+        window.blit(player_right_text,(WINDOW_WIDTH/2+50, WINDOW_HEIGHT/2-20))
 
+        # Drawing the reset text
         if reset and player_left_score == 0 and player_right_score == 0:
             reset_text = score_font.render(f'Press Space', False, white)
-            window.blit(reset_text, (WINDOW_WIDTH/2-75, 200))
+            window.blit(reset_text, (WINDOW_WIDTH//2 - reset_text.get_width() // 2, 240))
     else:
         # Drawing the start screen
         instructions_left = score_font.render(f'Left Player = W & S Key', False, white)
         instructions_right = score_font.render(f'Right Player = I & K or Arrowkeys', False, white)
-        window.blit(game_name, (WINDOW_WIDTH/2-60, 100))
-        window.blit(instructions_left,(WINDOW_WIDTH/2-130, 250))
-        window.blit(instructions_right,(WINDOW_WIDTH/2-190, 300))
-        window.blit(start, (WINDOW_WIDTH/2-125, 400))
+        window.blit(game_name, (WINDOW_WIDTH//2 - game_name.get_width() // 2, 120))
+        window.blit(instructions_left,(WINDOW_WIDTH//2 - instructions_left.get_width() // 2, 280))
+        window.blit(instructions_right,(WINDOW_WIDTH//2 - instructions_right.get_width() // 2, 340))
+        window.blit(start, (WINDOW_WIDTH//2 - start.get_width() // 2, 460))
 
     # Checking the score and stopping the game if it reaches 5
     if player_left_score == 5 or player_right_score == 5:
         game_over = True
 
-    # Checking if the game is over save the time, update the scores, displaying the game over screen and the winner
+    # Checking if the game is over, save the time, update the scores, displaying the game over screen and the winner
     if game_over:
-        end_time = time.time()
-        match_time = end_time - start_time
+        # Only save the time and score once
+        if start_time is not None and score_saved == False:
+            end_time = time.time()
+            match_time = end_time - start_time
+            start_time = None
+            if player_left_score == 5:
+                update_scores(player_left_name, match_time)
+            elif player_right_score == 5:
+                update_scores(player_right_name, match_time)
+            score_saved = True
+
+        scores = load_scores()
+        scores.sort(key=lambda s: s[1]) # Sort by match_time, 1 index in the list, 0 is name
+
         window.fill(background_color)
-        game_over_text = game_over_font.render(f'GAME OVER', False, white)
-        window.blit(game_over_text,(WINDOW_WIDTH/2-120, 200))
-        window.blit(start,(WINDOW_WIDTH/2-120, 400))
+
+        # Drawing the game over screen
+        winner_text = None
         if player_left_score == 5:
-            update_scores(player_left_name, match_time)
-            left_text = game_over_font.render(f'The Winner is {player_left_name}', False, white)
-            window.blit(left_text,(WINDOW_WIDTH/2-250, 300))
+            winner_text = game_over_font.render(f'The Winner is {player_left_name}', False, white)
         elif player_right_score == 5:
-            update_scores(player_right_name, match_time)
-            right_text = game_over_font.render(f'The Winner is {player_right_name}', False, white)
-            window.blit(right_text,(WINDOW_WIDTH/2-250,300))
+            winner_text = game_over_font.render(f'The Winner is {player_right_name}', False, white)
+        window.blit(winner_text,(WINDOW_WIDTH//2 - winner_text.get_width() // 2, 100))
+
+        scoreboard_text = score_font.render(f'--  Scoreboard  --', False, white)
+        window.blit(scoreboard_text,(WINDOW_WIDTH//2 - scoreboard_text.get_width() // 2, 200))
+        for word, (name, match_time) in enumerate(scores): # enumerate gives the index and the value
+            score_text = score_font.render(f'{name}  -  {match_time}s', False, white)
+            window.blit(score_text,(WINDOW_WIDTH//2 - score_text.get_width() // 2, 255+ word *40))
+
+        window.blit(start,(WINDOW_WIDTH//2 - start.get_width() // 2, 500))
 
     # Redrawing entire screen with each tick
     pygame.display.update()

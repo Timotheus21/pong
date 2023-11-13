@@ -1,4 +1,1 @@
-- Max. length for Player Names
-- Center all texts correctly (with rectangles around texts maybe)
-- Fix and display scoreboard (matchtime is not correct)
-- Fix that the ball can't enter players (sprites instead of drawn rectangles maybe)
+- Fix that the ball can't enter players (sprites without using the sprite class didn't work)
