@@ -1,1 +1,1 @@
-- Fix that the ball can't enter players (sprites without using the sprite class didn't work)
+- Fix that the ball can't enter players (sprites without using the sprite class didn't work, made the player bigger and the ball a bit smaller)
