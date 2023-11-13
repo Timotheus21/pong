@@ -103,6 +103,9 @@ def get_player_name(text,player_number):
         WINDOW.blit(name_prompt, (WINDOW_WIDTH//2 - name_prompt.get_width() // 2, 240))
         WINDOW.blit(txt_surface, (INPUT_BOX.x+5, text_y))
         pygame.draw.rect(WINDOW, WHITE, INPUT_BOX, 2)
+        CRT_IMAGE.set_alpha(random.randint(50, 65))
+        create_crt_lines()
+        WINDOW.blit(CRT_IMAGE, (0,0))
         pygame.display.flip()
     return text
 
@@ -130,10 +133,19 @@ def update_scores(name, game_duration):
     scores = scores[:5] # only keep the top 5 scores using slicing
     save_scores(scores)
 
+def create_crt_lines():
+    global CRT_IMAGE, WINDOW_WIDTH, WINDOW_HEIGHT
+    LINE_HEIGHT = 2
+    LINE_AMOUNT = int(WINDOW_HEIGHT // LINE_HEIGHT)
+    for line in range(LINE_AMOUNT):
+        y_pos = line * LINE_HEIGHT
+        pygame.draw.line(CRT_IMAGE, BLACK, (0, y_pos), (WINDOW_WIDTH, y_pos), 1)
+
 CLOCK = pygame.time.Clock()
 
 BACKGROUND_COLOR = (37,37,38)
 WHITE = (255,255,255)
+BLACK = (0,0,0)
 WINDOW_WIDTH = 950
 WINDOW_HEIGHT = 600
 WINDOW = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
@@ -144,6 +156,8 @@ ball = pygame.Rect(WINDOW_WIDTH/2-10, WINDOW_HEIGHT/2-10, 20, 20)
 player_left = pygame.Rect(10, WINDOW_HEIGHT/2-45, 20, 90)
 player_right = pygame.Rect(WINDOW_WIDTH-30, WINDOW_HEIGHT/2-45, 20, 90)
 
+CRT_IMAGE = pygame.image.load('graphics/crt.png').convert_alpha()
+CRT_IMAGE = pygame.transform.scale(CRT_IMAGE, (WINDOW_WIDTH, WINDOW_HEIGHT))
 HIT_SOUND = pygame.mixer.Sound('sounds/hit.mp3')
 SCORE_SOUND = pygame.mixer.Sound('sounds/score.mp3')
 FINISH_SOUND = pygame.mixer.Sound('sounds/finish.mp3')
@@ -287,6 +301,10 @@ while running:
             WINDOW.blit(score_text,(WINDOW_WIDTH//2 - score_text.get_width() // 2, 255+ score_index *40))
 
         WINDOW.blit(START_PROMPT,(WINDOW_WIDTH//2 - START_PROMPT.get_width() // 2, 500))
+
+    CRT_IMAGE.set_alpha(random.randint(50, 65))
+    create_crt_lines()
+    WINDOW.blit(CRT_IMAGE, (0,0))
 
     pygame.display.update()
 
