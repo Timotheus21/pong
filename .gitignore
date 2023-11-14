@@ -27,4 +27,4 @@ build/
 # Logs and databases
 *.log
 *.sqlite3
-scores.txt/
+scores.txt
