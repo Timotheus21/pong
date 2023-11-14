@@ -7,11 +7,28 @@ pygame.init()
 # Functions with global var for now
 # Ball behaviour, starts the movement, checks if the ball collides with players or hits the wall
 def ball_bounce():
-    global ball_speed_x, ball_speed_y, player_left_score, player_right_score
+    global ball_speed_x, ball_speed_y
     if is_playing == True and is_reset == False:
         ball.x += ball_speed_x
         ball.y += ball_speed_y
 
+    # Reverts the y ball direction if it hits the game windows top or bottom 
+    if ball.top <= 0 or ball.bottom >= WINDOW_HEIGHT:
+        ball_speed_y *= -1
+
+    # Reverts the x ball direction if it hits a player
+    if ball.colliderect(player_left):
+        HIT_SOUND.play()
+        ball_speed_x *= -1
+        ball.left = player_left.right
+    elif ball.colliderect(player_right):
+        HIT_SOUND.play()
+        ball_speed_x *= -1
+        ball.right = player_right.left
+
+# Checks if the ball goes beyond the bound and resets the pos and adds a point to the player
+def scoring():
+    global player_left_score, player_right_score
     if ball.left <= 0:
         player_right_score += 1
         ball_reset()
@@ -29,15 +46,6 @@ def ball_bounce():
             SCORE_SOUND.play()
         else:
             FINISH_SOUND.play()
-
-    # Reverts the y ball direction if it hits the game windows top or bottom 
-    if ball.top <= 0 or ball.bottom >= WINDOW_HEIGHT:
-        ball_speed_y *= -1
-
-    # Reverts the x ball direction if it hits a player
-    if ball.colliderect(player_left) or ball.colliderect(player_right):
-        HIT_SOUND.play()
-        ball_speed_x *= -1
 
 # Resets the ball to the center and stops the movement and randomizes the movement
 def ball_reset():
@@ -78,6 +86,7 @@ def get_player_name(text,player_number):
     placeholder = " . . . ."
     text = placeholder
     name_prompt = SCORE_FONT.render(f'Enter Your Name {player_number}', False, WHITE)
+    
     is_active = True
     while is_active:
         for event in pygame.event.get():
@@ -103,10 +112,15 @@ def get_player_name(text,player_number):
         WINDOW.blit(name_prompt, (WINDOW_WIDTH//2 - name_prompt.get_width() // 2, 240))
         WINDOW.blit(txt_surface, (INPUT_BOX.x+5, text_y))
         pygame.draw.rect(WINDOW, WHITE, INPUT_BOX, 2)
+
         CRT_IMAGE.set_alpha(random.randint(50, 65))
         create_crt_lines()
         WINDOW.blit(CRT_IMAGE, (0,0))
+
         pygame.display.flip()
+
+        CLOCK.tick(60)
+
     return text
 
 # Loads the txt file with the scores and returns the list
@@ -152,7 +166,7 @@ WINDOW = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
 pygame.display.set_caption("Pong")
 
 # Set up the ball and players by directly creating rectangles, first position then own size
-ball = pygame.Rect(WINDOW_WIDTH/2-10, WINDOW_HEIGHT/2-10, 20, 20)
+ball = pygame.Rect(WINDOW_WIDTH/2-11, WINDOW_HEIGHT/2-11, 22, 22)
 player_left = pygame.Rect(10, WINDOW_HEIGHT/2-45, 20, 90)
 player_right = pygame.Rect(WINDOW_WIDTH-30, WINDOW_HEIGHT/2-45, 20, 90)
 
@@ -229,6 +243,7 @@ while running:
 
     # Calling the functions
     ball_bounce()
+    scoring()
     player_boundaries()
 
     # Updating the player movement
