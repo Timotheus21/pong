@@ -1,6 +1,8 @@
-import pygame, random
+import pygame
+import random
 import os
 import time
+import math
 
 pygame.init()
 
@@ -16,15 +18,36 @@ def ball_bounce():
     if ball.top <= 0 or ball.bottom >= WINDOW_HEIGHT:
         ball_speed_y *= -1
 
-    # Reverts the x ball direction if it hits a player
     if ball.colliderect(player_left):
         HIT_SOUND.play()
+
+        relative_position = (ball.centery - player_left.top) / (player_left.height / 2) - 1 # -1 to 1 range
+        angle = relative_position * math.pi / 4 # -45 to 45 degrees
+
         ball_speed_x *= -1
-        ball.left = player_left.right
+        ball_speed_y = 7 * math.sin(angle)
+
+        ball.left = player_left.right # Sets the ball to the right side of the player
+
     elif ball.colliderect(player_right):
         HIT_SOUND.play()
+
+        relative_position = (ball.centery - player_right.top) / (player_right.height / 2) - 1
+        angle = relative_position * math.pi / 4
+
         ball_speed_x *= -1
+        ball_speed_y = 7 * math.sin(angle)
+
         ball.right = player_right.left
+    
+    elif ball.colliderect(obstacle):
+        HIT_SOUND.play()
+
+        relative_position = (ball.centery - obstacle.top) / (obstacle.height / 2) - 1
+        angle = relative_position * math.pi / 4
+
+        ball_speed_x *= -1
+        ball_speed_y = 7 * math.sin(angle)
 
 # Checks if the ball goes beyond the bound and resets the pos and adds a point to the player
 def scoring():
@@ -51,8 +74,8 @@ def scoring():
 def ball_reset():
     global ball_speed_x, ball_speed_y, is_reset
     ball.center = (WINDOW_WIDTH/2, WINDOW_HEIGHT/2)
-    ball_speed_x *= random.choice((1,-1))
-    ball_speed_y *= random.choice((1,-1))
+    ball_speed_x = 6 * random.choice((1,-1))
+    ball_speed_y = 6 * random.choice((1,-1))
     is_reset = True
 
 # Resets the players to the startingpositions and stops the movement
@@ -165,10 +188,11 @@ WINDOW_HEIGHT = 600
 WINDOW = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
 pygame.display.set_caption("Pong")
 
-# Set up the ball and players by directly creating rectangles, first position then own size
+# Set up the ball, players and obstacle by directly creating rectangles, first position then own size
 ball = pygame.Rect(WINDOW_WIDTH/2-11, WINDOW_HEIGHT/2-11, 22, 22)
 player_left = pygame.Rect(10, WINDOW_HEIGHT/2-45, 20, 90)
 player_right = pygame.Rect(WINDOW_WIDTH-30, WINDOW_HEIGHT/2-45, 20, 90)
+obstacle = pygame.Rect(0, 0, 40, 40)
 
 CRT_IMAGE = pygame.image.load('graphics/crt.png').convert_alpha()
 CRT_IMAGE = pygame.transform.scale(CRT_IMAGE, (WINDOW_WIDTH, WINDOW_HEIGHT))
@@ -182,6 +206,8 @@ is_reset = True
 is_playing = False
 is_game_over = False
 is_score_saved = False
+obstacle_exists = False
+
 player_left_speed = 0
 player_right_speed = 0
 player_left_score = 0
@@ -189,6 +215,9 @@ player_right_score = 0
 game_start_time = None
 ball_speed_x = 6 * random.choice((1,-1))
 ball_speed_y = 6 * random.choice((1,-1))
+ADD_OBSTACLE_EVENT = pygame.USEREVENT + 1 # Custom event
+pygame.time.set_timer(ADD_OBSTACLE_EVENT, 15000) # Every 15 seconds
+
 SCORE_FILE = "scores.txt"
 START_PROMPT = SCORE_FONT.render(f'Press Enter To Start', False, WHITE)
 GAME_NAME = GAME_OVER_FONT.render(f'PONG',False, WHITE)
@@ -240,6 +269,10 @@ while running:
                     player_right_speed -= 7
                 elif event.key == pygame.K_UP or event.key == pygame.K_i:
                     player_right_speed += 7
+
+        if event.type == ADD_OBSTACLE_EVENT and is_playing and is_reset == False:
+            obstacle_exists = True
+            obstacle.center = (random.randint(100, WINDOW_WIDTH-100), random.randint(100, WINDOW_HEIGHT-100)) # Randomize the position
 
     # Calling the functions
     ball_bounce()
@@ -316,6 +349,10 @@ while running:
             WINDOW.blit(score_text,(WINDOW_WIDTH//2 - score_text.get_width() // 2, 255+ score_index *40))
 
         WINDOW.blit(START_PROMPT,(WINDOW_WIDTH//2 - START_PROMPT.get_width() // 2, 500))
+
+    # Drawing the obstacle
+    if obstacle_exists:
+        pygame.draw.rect(WINDOW, WHITE, obstacle)
 
     CRT_IMAGE.set_alpha(random.randint(50, 65))
     create_crt_lines()
