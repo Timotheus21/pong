@@ -292,6 +292,10 @@ while running:
         pygame.draw.ellipse(WINDOW, WHITE, ball)
         pygame.draw.aaline(WINDOW, WHITE, (WINDOW_WIDTH/2,0), (WINDOW_WIDTH/2, WINDOW_HEIGHT))
 
+            # Drawing the obstacle
+        if obstacle_exists:
+            pygame.draw.rect(WINDOW, WHITE, obstacle)
+
         # Drawing and updating the score
         player_left_text = SCORE_FONT.render(f'{player_left_score}', False, WHITE)
         WINDOW.blit(player_left_text,(WINDOW_WIDTH/2-60, WINDOW_HEIGHT/2-20))
@@ -349,10 +353,6 @@ while running:
             WINDOW.blit(score_text,(WINDOW_WIDTH//2 - score_text.get_width() // 2, 255+ score_index *40))
 
         WINDOW.blit(START_PROMPT,(WINDOW_WIDTH//2 - START_PROMPT.get_width() // 2, 500))
-
-    # Drawing the obstacle
-    if obstacle_exists:
-        pygame.draw.rect(WINDOW, WHITE, obstacle)
 
     CRT_IMAGE.set_alpha(random.randint(50, 65))
     create_crt_lines()
