@@ -237,6 +237,7 @@ while running:
                 is_playing = True
                 is_game_over = False
                 is_score_saved = False
+                obstacle_exists = False
                 score_reset() # Reset the score
                 game_start_time = time.time() # Save the start time
 
