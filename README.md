@@ -33,18 +33,23 @@ This is a simple implementation of the classic Pong game using Python and the Py
 - The ball starts in the middle of the screen and moves in a random direction.
 - Players must move their paddles up and down to hit the ball.
 - If a player misses the ball, the other player gets a point.
+- After every 15 seconds a obstacle appears randomly placed on the playfield.
 - The game ends when a player reaches 5 points.
 
 ## Code Structure
 The code is structured into several functions, each responsible for a specific part of the game:
 
+- `calculate_angle()` : Calculates the returning angle of the ball.
+- `bounce_off_rectangle` : Bounces the ball off the given game object.
 - `ball_bounce()` : Controls the movement of the ball and checks for collisions.
+- `create_obstacle()` : Creates a small random placed square.
+- `draw_obstacle()` : Draws the square on the screen.
 - `scoring()` : Checks if a player has scored a point.
 - `ball_reset()` : Resets the ball to the center of the screen.
 - `players_reset()` : Resets the players to their starting positions.
 - `score_reset()` : Resets the score to 0.
 - `player_boundaries()` : Checks if the players go beyond the game window and resets their positions.
-- `get_player_name()` : Gets the player's name.
+- `get_player_name()` : Gets the player's name with a input box.
 - `load_scores()` , `save_scores()` , `update_scores()` : Handle loading, saving, and updating the scores.
 - `create_crt_lines()` : Creates the CRT lines for the game's retro look.
 
@@ -55,7 +60,7 @@ The code is structured into several functions, each responsible for a specific p
 >- Veronika Bogdanovich
 
 ## Sounds
-Sounds used in this project are from [here](https://opengameart.org/)
+Sounds used in this project are from [here.](https://opengameart.org/)
 
-## License
-This project is open source.
+## Images
+The *crt.png* used in this project is from [here.](https://github.com/clear-code-projects/Space-invaders/tree/main/graphics)
