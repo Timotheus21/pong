@@ -6,11 +6,25 @@ import math
 
 pygame.init()
 
-# Functions with global var for now
+# Calculates the angle of the ball when it hits the player
+def calculate_angle(rectangle):
+    relative_position = (ball.centery - rectangle.top) / (rectangle.height / 2) - 1 # -1 to 1 range
+    angle = relative_position * math.pi / 4 # -45 to 45 degrees
+    return angle
+
+# Bounces the ball off the rectangle and calculates the y direction
+def bounce_off_rectangle(rectangle):
+    global ball_speed_x, ball_speed_y
+    HIT_SOUND.play()
+
+    angle = calculate_angle(rectangle)
+    ball_speed_x *= -1
+    ball_speed_y = 8 * math.sin(angle) # sin is the y direction
+
 # Ball behaviour, starts the movement, checks if the ball collides with players or hits the wall
 def ball_bounce():
     global ball_speed_x, ball_speed_y
-    if is_playing == True and is_reset == False:
+    if is_playing and  is_reset == False:
         ball.x += ball_speed_x
         ball.y += ball_speed_y
 
@@ -19,41 +33,24 @@ def ball_bounce():
         ball_speed_y *= -1
 
     if ball.colliderect(player_left):
-        HIT_SOUND.play()
-
-        relative_position = (ball.centery - player_left.top) / (player_left.height / 2) - 1 # -1 to 1 range
-        angle = relative_position * math.pi / 4 # -45 to 45 degrees
-
-        ball_speed_x *= -1
-        ball_speed_y = 7 * math.sin(angle)
-
-        ball.left = player_left.right # Sets the ball to the right side of the player
+        bounce_off_rectangle(player_left)
+        ball.left = player_left.right # Sets the left side of the ball to the right side of the player
 
     elif ball.colliderect(player_right):
-        HIT_SOUND.play()
-
-        relative_position = (ball.centery - player_right.top) / (player_right.height / 2) - 1
-        angle = relative_position * math.pi / 4
-
-        ball_speed_x *= -1
-        ball_speed_y = 7 * math.sin(angle)
-
+        bounce_off_rectangle(player_right)
         ball.right = player_right.left
     
     elif ball.colliderect(obstacle):
-        HIT_SOUND.play()
-
-        relative_position = (ball.centery - obstacle.top) / (obstacle.height / 2) - 1
-        angle = relative_position * math.pi / 4
-
-        ball_speed_x *= -1
-        ball_speed_y = 7 * math.sin(angle)
+        bounce_off_rectangle(obstacle)
+        
 
 # Checks if the ball goes beyond the bound and resets the pos and adds a point to the player
 def scoring():
-    global player_left_score, player_right_score
+    global player_left_score, player_right_score, is_reset
+
     if ball.left <= 0:
         player_right_score += 1
+        obstacle.bottomright = (0,0) # Reset the obstacle
         ball_reset()
         players_reset()
         if player_right_score <= 4:
@@ -63,6 +60,7 @@ def scoring():
 
     if ball.right >= WINDOW_WIDTH:
         player_left_score += 1
+        obstacle.bottomright = (0,0)
         ball_reset()
         players_reset()
         if player_left_score <= 4:
@@ -72,7 +70,7 @@ def scoring():
 
 # Resets the ball to the center and stops the movement and randomizes the movement
 def ball_reset():
-    global ball_speed_x, ball_speed_y, is_reset
+    global ball_speed_x, ball_speed_y, is_reset, is_playing
     ball.center = (WINDOW_WIDTH/2, WINDOW_HEIGHT/2)
     ball_speed_x = 6 * random.choice((1,-1))
     ball_speed_y = 6 * random.choice((1,-1))
@@ -216,7 +214,6 @@ game_start_time = None
 ball_speed_x = 6 * random.choice((1,-1))
 ball_speed_y = 6 * random.choice((1,-1))
 ADD_OBSTACLE_EVENT = pygame.USEREVENT + 1 # Custom event
-pygame.time.set_timer(ADD_OBSTACLE_EVENT, 15000) # Every 15 seconds
 
 SCORE_FILE = "scores.txt"
 START_PROMPT = SCORE_FONT.render(f'Press Enter To Start', False, WHITE)
@@ -245,6 +242,7 @@ while running:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_SPACE and is_playing and is_reset and is_game_over == False:
                 is_reset = False
+                pygame.time.set_timer(ADD_OBSTACLE_EVENT, 15000) # Every 15 seconds
 
         # Handle keypresses for both players
         if is_playing and is_reset == False:
@@ -294,7 +292,7 @@ while running:
         pygame.draw.aaline(WINDOW, WHITE, (WINDOW_WIDTH/2,0), (WINDOW_WIDTH/2, WINDOW_HEIGHT))
 
             # Drawing the obstacle
-        if obstacle_exists:
+        if obstacle_exists and is_reset == False and is_game_over == False:
             pygame.draw.rect(WINDOW, WHITE, obstacle)
 
         # Drawing and updating the score
@@ -319,6 +317,7 @@ while running:
 
     # Checking the score and stopping the game if it reaches 5
     if player_left_score == 5 or player_right_score == 5:
+        is_playing = False
         is_game_over = True
 
     # Save the time, update the scores, displaying the game over screen and the winner
