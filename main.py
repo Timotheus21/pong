@@ -340,7 +340,7 @@ while running:
     else:
         # Drawing the start screen
         instructions_left = SCORE_FONT.render(f'Left Player   =   W  &  S  Key', False, WHITE)
-        instructions_right = SCORE_FONT.render(f'Right Player   =   I  &  K  or  Arrowkeys', False, WHITE)
+        instructions_right = SCORE_FONT.render(f'Right Player   =   Up  &  Down  Arrows', False, WHITE)
         WINDOW.blit(GAME_NAME, (WINDOW_WIDTH//2 - GAME_NAME.get_width() // 2, 100))
         WINDOW.blit(instructions_left, (WINDOW_WIDTH//2 - instructions_left.get_width() // 2, 280))
         WINDOW.blit(instructions_right, (WINDOW_WIDTH//2 - instructions_right.get_width() // 2, 340))
