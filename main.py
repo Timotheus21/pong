@@ -10,7 +10,8 @@ pygame.init()
 def calculate_angle(rectangle):
     relative_position = (ball.centery - rectangle.top) / (rectangle.height / 2) - 1 # -1 to 1 range
     angle = relative_position * math.pi / 4 # -45 to 45 degrees
-    return angle
+    # return angle + some very small random value to prevent the ball from getting stuck
+    return angle + random.uniform(-0.1, 0.1)
 
 # Bounces the ball off the rectangle and calculates the y direction
 def bounce_off_rectangle(rectangle):
@@ -40,9 +41,18 @@ def ball_bounce():
         bounce_off_rectangle(player_right)
         ball.right = player_right.left
     
-    elif ball.colliderect(obstacle):
+    elif obstacle != None and ball.colliderect(obstacle) and obstacle_exists:
         bounce_off_rectangle(obstacle)
-        
+
+def create_obstacle() -> pygame.Rect:
+    obstacle = pygame.Rect(random.randint(100, WINDOW_WIDTH-100),
+                           random.randint(100, WINDOW_HEIGHT-100), 40, 40)
+    return obstacle
+
+
+def draw_obstacle(obstacle: pygame.Rect):
+    pygame.draw.rect(WINDOW, WHITE, obstacle)
+
 
 # Checks if the ball goes beyond the bound and resets the pos and adds a point to the player
 def scoring():
@@ -50,7 +60,7 @@ def scoring():
 
     if ball.left <= 0:
         player_right_score += 1
-        obstacle.bottomright = (0,0) # Reset the obstacle
+        # obstacle.bottomright = (0, 0)  # Reset the obstacle
         ball_reset()
         players_reset()
         if player_right_score <= 4:
@@ -60,7 +70,7 @@ def scoring():
 
     if ball.right >= WINDOW_WIDTH:
         player_left_score += 1
-        obstacle.bottomright = (0,0)
+        # obstacle.bottomright = (0, 0)
         ball_reset()
         players_reset()
         if player_left_score <= 4:
@@ -96,7 +106,8 @@ def player_boundaries():
         player_left.top = 0
     elif player_left.bottom >= WINDOW_HEIGHT:
         player_left.bottom = WINDOW_HEIGHT
-    elif player_right.top <= 0:
+    
+    if player_right.top <= 0:
         player_right.top = 0
     elif player_right.bottom >= WINDOW_HEIGHT:
         player_right.bottom = WINDOW_HEIGHT
@@ -190,7 +201,7 @@ pygame.display.set_caption("Pong")
 ball = pygame.Rect(WINDOW_WIDTH/2-11, WINDOW_HEIGHT/2-11, 22, 22)
 player_left = pygame.Rect(10, WINDOW_HEIGHT/2-45, 20, 90)
 player_right = pygame.Rect(WINDOW_WIDTH-30, WINDOW_HEIGHT/2-45, 20, 90)
-obstacle = pygame.Rect(0, 0, 40, 40)
+obstacle = None
 
 CRT_IMAGE = pygame.image.load('graphics/crt.png').convert_alpha()
 CRT_IMAGE = pygame.transform.scale(CRT_IMAGE, (WINDOW_WIDTH, WINDOW_HEIGHT))
@@ -235,6 +246,7 @@ while running:
                 is_game_over = False
                 is_score_saved = False
                 obstacle_exists = False
+                obstacle = None
                 score_reset() # Reset the score
                 game_start_time = time.time() # Save the start time
 
@@ -242,6 +254,8 @@ while running:
         if event.type == pygame.KEYDOWN:
             if event.key == pygame.K_SPACE and is_playing and is_reset and is_game_over == False:
                 is_reset = False
+                obstacle_exists = False
+                obstacle = None
                 pygame.time.set_timer(ADD_OBSTACLE_EVENT, 15000) # Every 15 seconds
 
         # Handle keypresses for both players
@@ -271,7 +285,8 @@ while running:
 
         if event.type == ADD_OBSTACLE_EVENT and is_playing and is_reset == False:
             obstacle_exists = True
-            obstacle.center = (random.randint(100, WINDOW_WIDTH-100), random.randint(100, WINDOW_HEIGHT-100)) # Randomize the position
+            obstacle = create_obstacle()
+            # obstacle.center = (random.randint(100, WINDOW_WIDTH-100), random.randint(100, WINDOW_HEIGHT-100)) # Randomize the position
 
     # Calling the functions
     ball_bounce()
@@ -291,9 +306,9 @@ while running:
         pygame.draw.ellipse(WINDOW, WHITE, ball)
         pygame.draw.aaline(WINDOW, WHITE, (WINDOW_WIDTH/2,0), (WINDOW_WIDTH/2, WINDOW_HEIGHT))
 
-            # Drawing the obstacle
+        # Drawing the obstacle
         if obstacle_exists and is_reset == False and is_game_over == False:
-            pygame.draw.rect(WINDOW, WHITE, obstacle)
+            draw_obstacle(obstacle)
 
         # Drawing and updating the score
         player_left_text = SCORE_FONT.render(f'{player_left_score}', False, WHITE)
