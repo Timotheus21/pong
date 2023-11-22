@@ -153,6 +153,8 @@ def get_player_name(text, player_number):
                 elif event.key == pygame.K_RETURN:  # If the key is enter
                     if not text == "":
                         is_active = False
+                elif event.key == pygame.K_COMMA:
+                    pass
                 else:
                     if len(text) < max_length:  # If the text is not longer than the max length
                         text += event.unicode  # unicode is the character that was pressed
@@ -184,9 +186,9 @@ def load_scores():
     if os.path.exists(SCORE_FILE):  # Check if the file exists
         with open(SCORE_FILE, 'r') as file:
             scores = [line.strip().split(',')
-                      for line in file]  # Split each line into a list
+                      for line in file if len(line.strip()) > 1]  # Split each line into a list
             # Convert the second element to a float
-            return [(score_entry[0], float(score_entry[1])) for score_entry in scores]
+            return [(score_entry[0], float(score_entry[1])) for score_entry in scores ]
     else:
         return []
 
