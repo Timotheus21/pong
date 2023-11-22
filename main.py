@@ -6,52 +6,63 @@ import math
 
 pygame.init()
 
-# Functions with global var for now
+# Calculates the angle of the ball when it hits the player
+def calculate_angle(rectangle):
+    relative_position = (ball.centery - rectangle.top) / (rectangle.height / 2) - 1  # -1 to 1 range
+    angle = relative_position * math.pi / 4  # -45 to 45 degrees
+    
+    return angle + random.uniform(-0.1, 0.1)  # return angle + some very small random float to prevent the ball from getting stuck
+
+
+# Bounces the ball off the rectangle and calculates the y direction
+def bounce_off_rectangle(rectangle):
+    global ball_speed_x, ball_speed_y
+    HIT_SOUND.play()
+
+    angle = calculate_angle(rectangle)
+    ball_speed_x *= -1
+    ball_speed_y = 9 * math.sin(angle)  # sin is the y direction
+
+
 # Ball behaviour, starts the movement, checks if the ball collides with players or hits the wall
 def ball_bounce():
     global ball_speed_x, ball_speed_y
-    if is_playing == True and is_reset == False:
+    if is_playing and not is_reset:
         ball.x += ball_speed_x
         ball.y += ball_speed_y
 
-    # Reverts the y ball direction if it hits the game windows top or bottom 
+    # Reverts the y ball direction if it hits the game windows top or bottom
     if ball.top <= 0 or ball.bottom >= WINDOW_HEIGHT:
         ball_speed_y *= -1
 
     if ball.colliderect(player_left):
-        HIT_SOUND.play()
-
-        relative_position = (ball.centery - player_left.top) / (player_left.height / 2) - 1 # -1 to 1 range
-        angle = relative_position * math.pi / 4 # -45 to 45 degrees
-
-        ball_speed_x *= -1
-        ball_speed_y = 7 * math.sin(angle)
-
-        ball.left = player_left.right # Sets the ball to the right side of the player
+        bounce_off_rectangle(player_left)
+        
+        ball.left = player_left.right  # Set the ball position to the right side of the player
 
     elif ball.colliderect(player_right):
-        HIT_SOUND.play()
-
-        relative_position = (ball.centery - player_right.top) / (player_right.height / 2) - 1
-        angle = relative_position * math.pi / 4
-
-        ball_speed_x *= -1
-        ball_speed_y = 7 * math.sin(angle)
-
+        bounce_off_rectangle(player_right)
         ball.right = player_right.left
-    
-    elif ball.colliderect(obstacle):
-        HIT_SOUND.play()
 
-        relative_position = (ball.centery - obstacle.top) / (obstacle.height / 2) - 1
-        angle = relative_position * math.pi / 4
+    elif obstacle != None and ball.colliderect(obstacle) and obstacle_exists:
+        bounce_off_rectangle(obstacle)
 
-        ball_speed_x *= -1
-        ball_speed_y = 7 * math.sin(angle)
+
+# Creates a random placed obstacle
+def create_obstacle() -> pygame.Rect:
+    obstacle = pygame.Rect(random.randint(100, WINDOW_WIDTH-100), random.randint(100, WINDOW_HEIGHT-100), 40, 40)
+    return obstacle
+
+
+# Draws the obstacle
+def draw_obstacle(obstacle: pygame.Rect):
+    pygame.draw.rect(WINDOW, WHITE, obstacle)
+
 
 # Checks if the ball goes beyond the bound and resets the pos and adds a point to the player
 def scoring():
-    global player_left_score, player_right_score
+    global player_left_score, player_right_score, is_reset
+
     if ball.left <= 0:
         player_right_score += 1
         ball_reset()
@@ -70,13 +81,15 @@ def scoring():
         else:
             FINISH_SOUND.play()
 
+
 # Resets the ball to the center and stops the movement and randomizes the movement
 def ball_reset():
-    global ball_speed_x, ball_speed_y, is_reset
+    global ball_speed_x, ball_speed_y, is_reset, is_playing
     ball.center = (WINDOW_WIDTH/2, WINDOW_HEIGHT/2)
-    ball_speed_x = 6 * random.choice((1,-1))
-    ball_speed_y = 6 * random.choice((1,-1))
+    ball_speed_x = 6 * random.choice((1, -1))
+    ball_speed_y = 6 * random.choice((1, -1))
     is_reset = True
+
 
 # Resets the players to the startingpositions and stops the movement
 def players_reset():
@@ -86,11 +99,13 @@ def players_reset():
     player_left_speed = 0
     player_right_speed = 0
 
+
 # Resets the score to 0
 def score_reset():
     global player_left_score, player_right_score
     player_left_score = 0
     player_right_score = 0
+
 
 # Checks if the players goes beyond the bound and resets the pos
 def player_boundaries():
@@ -98,47 +113,52 @@ def player_boundaries():
         player_left.top = 0
     elif player_left.bottom >= WINDOW_HEIGHT:
         player_left.bottom = WINDOW_HEIGHT
-    elif player_right.top <= 0:
+
+    if player_right.top <= 0:
         player_right.top = 0
     elif player_right.bottom >= WINDOW_HEIGHT:
         player_right.bottom = WINDOW_HEIGHT
 
+
 # Gets the player name and returns it
-def get_player_name(text,player_number):
+def get_player_name(text, player_number):
     max_length = 15
     placeholder = " . . . ."
     text = placeholder
-    name_prompt = SCORE_FONT.render(f'Enter Your Name {player_number}', False, WHITE)
-    
+    name_prompt = SCORE_FONT.render(
+        f'Enter Your Name {player_number}', False, WHITE)
+
     is_active = True
     while is_active:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 quit()
-            if event.type == pygame.KEYDOWN: # If a key is pressed
+            if event.type == pygame.KEYDOWN:  # If a key is pressed
                 if text == placeholder:
-                    text = "" # Empty the text
+                    text = ""  # Empty the text
                 if event.key == pygame.K_BACKSPACE:
-                    text = text[:-1] # Remove the last character
-                elif event.key == pygame.K_RETURN: # If the key is enter
+                    text = text[:-1]  # Remove the last character
+                elif event.key == pygame.K_RETURN:  # If the key is enter
                     if not text == "":
                         is_active = False
+                elif event.key == pygame.K_COMMA:  # Filter comma
+                    pass
                 else:
-                    if len(text) < max_length: # If the text is not longer than the max length
-                        text += event.unicode # unicode is the character that was pressed
+                    if len(text) < max_length:  # If the text is not longer than the max length
+                        text += event.unicode  # unicode is the character that was pressed
 
         txt_surface = SCORE_FONT.render(text, False, WHITE)
-        text_y = INPUT_BOX.y + INPUT_BOX.height/2 - txt_surface.get_height()/2
+        text_y = INPUT_BOX.y + INPUT_BOX.height/2 - txt_surface.get_height() / 2
         WINDOW.fill(BACKGROUND_COLOR)
         WINDOW.blit(GAME_NAME, (WINDOW_WIDTH//2 - GAME_NAME.get_width() // 2, 100))
         WINDOW.blit(name_prompt, (WINDOW_WIDTH//2 - name_prompt.get_width() // 2, 240))
-        WINDOW.blit(txt_surface, (INPUT_BOX.x+5, text_y))
+        WINDOW.blit(txt_surface, (INPUT_BOX.x + 5, text_y))
         pygame.draw.rect(WINDOW, WHITE, INPUT_BOX, 2)
 
-        CRT_IMAGE.set_alpha(random.randint(50, 65))
+        CRT_IMAGE.set_alpha(random.randint(50, 65))  # Randomize the alpha value
         create_crt_lines()
-        WINDOW.blit(CRT_IMAGE, (0,0))
+        WINDOW.blit(CRT_IMAGE, (0, 0))
 
         pygame.display.flip()
 
@@ -146,14 +166,17 @@ def get_player_name(text,player_number):
 
     return text
 
+
 # Loads the txt file with the scores and returns the list
 def load_scores():
-    if os.path.exists(SCORE_FILE): # Check if the file exists
+    if os.path.exists(SCORE_FILE):  # Check if the file exists
         with open(SCORE_FILE, 'r') as file:
-            scores = [line.strip().split(',') for line in file] # Split each line into a list
-            return [(score_entry[0], float(score_entry[1])) for score_entry in scores] # Convert the second element to a float
+            scores = [line.strip().split(',')  # Remove the whitespace and comma.
+                      for line in file if len(line.strip()) > 1]  # Split the line into a list
+            return [(score_entry[0], float(score_entry[1])) for score_entry in scores ]  # Convert the second element to a float
     else:
         return []
+
 
 # Saves the scores to the txt file
 def save_scores(scores):
@@ -161,15 +184,19 @@ def save_scores(scores):
         for name, game_duration in scores:
             file.write(f'{name}, {game_duration}\n')
 
+
 # Updates the scores and sorts them and only keeps the top 5
 def update_scores(name, game_duration):
     scores = load_scores()
-    game_duration = round(float(game_duration), 2)
+    game_duration = round(float(game_duration), 2)  # Round the game_duration to 2 decimals
     scores.append((name, game_duration))
-    scores.sort(key=lambda score_entry: score_entry[1]) # sort by game_duration, 1 index in the list, 0 is name
-    scores = scores[:5] # only keep the top 5 scores using slicing
+
+    scores.sort(key=lambda score_entry: score_entry[1])  # Sort by game_duration, 1 index in the list, 0 is name
+    scores = scores[:5]  # only keep the top 5 scores using slicing
+
     save_scores(scores)
 
+# Creates the crt lines depending on the window size
 def create_crt_lines():
     global CRT_IMAGE, WINDOW_WIDTH, WINDOW_HEIGHT
     LINE_HEIGHT = 2
@@ -178,11 +205,12 @@ def create_crt_lines():
         y_pos = line * LINE_HEIGHT
         pygame.draw.line(CRT_IMAGE, BLACK, (0, y_pos), (WINDOW_WIDTH, y_pos), 1)
 
+
 CLOCK = pygame.time.Clock()
 
-BACKGROUND_COLOR = (37,37,38)
-WHITE = (255,255,255)
-BLACK = (0,0,0)
+BACKGROUND_COLOR = (37, 37, 38)
+WHITE = (255, 255, 255)
+BLACK = (0, 0, 0)
 WINDOW_WIDTH = 950
 WINDOW_HEIGHT = 600
 WINDOW = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
@@ -192,7 +220,7 @@ pygame.display.set_caption("Pong")
 ball = pygame.Rect(WINDOW_WIDTH/2-11, WINDOW_HEIGHT/2-11, 22, 22)
 player_left = pygame.Rect(10, WINDOW_HEIGHT/2-45, 20, 90)
 player_right = pygame.Rect(WINDOW_WIDTH-30, WINDOW_HEIGHT/2-45, 20, 90)
-obstacle = pygame.Rect(0, 0, 40, 40)
+obstacle = None
 
 CRT_IMAGE = pygame.image.load('graphics/crt.png').convert_alpha()
 CRT_IMAGE = pygame.transform.scale(CRT_IMAGE, (WINDOW_WIDTH, WINDOW_HEIGHT))
@@ -213,19 +241,19 @@ player_right_speed = 0
 player_left_score = 0
 player_right_score = 0
 game_start_time = None
-ball_speed_x = 6 * random.choice((1,-1))
-ball_speed_y = 6 * random.choice((1,-1))
-ADD_OBSTACLE_EVENT = pygame.USEREVENT + 1 # Custom event
-pygame.time.set_timer(ADD_OBSTACLE_EVENT, 15000) # Every 15 seconds
+ball_speed_x = 6 * random.choice((1, -1))
+ball_speed_y = 6 * random.choice((1, -1))
 
+ADD_OBSTACLE_EVENT = pygame.USEREVENT + 1  # Custom event
 SCORE_FILE = "scores.txt"
 START_PROMPT = SCORE_FONT.render(f'Press Enter To Start', False, WHITE)
-GAME_NAME = GAME_OVER_FONT.render(f'PONG',False, WHITE)
+GAME_NAME = GAME_OVER_FONT.render(f'PONG', False, WHITE)
 INPUT_BOX = pygame.Rect(WINDOW_WIDTH/2-150, WINDOW_HEIGHT/2-25, 300, 50)
 
+# Main loop
 running = True
-player_left_name = get_player_name("","Player 1")
-player_right_name = get_player_name("","Player 2")
+player_left_name = get_player_name("", "Player 1")
+player_right_name = get_player_name("", "Player 2")
 while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
@@ -237,42 +265,40 @@ while running:
                 is_playing = True
                 is_game_over = False
                 is_score_saved = False
-                score_reset() # Reset the score
-                game_start_time = time.time() # Save the start time
+                obstacle_exists = False
+                obstacle = None
+                score_reset()  # Reset the score
+                game_start_time = time.time()  # Save the start time
 
         # Reset the game if space is pressed
         if event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_SPACE and is_playing and is_reset and is_game_over == False:
+            if event.key == pygame.K_SPACE and is_playing and is_reset and not is_game_over:
                 is_reset = False
+                obstacle_exists = False
+                obstacle = None
+                pygame.time.set_timer(ADD_OBSTACLE_EVENT,
+                                      15000)  # Every 15 seconds
 
-        # Handle keypresses for both players
-        if is_playing and is_reset == False:
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_w:
-                    player_left_speed -= 7
-                elif event.key == pygame.K_s:
-                    player_left_speed += 7
-            elif event.type == pygame.KEYUP:
-                if event.key == pygame.K_w:
-                    player_left_speed += 7
-                elif event.key == pygame.K_s:
-                    player_left_speed -= 7
+        # Check if the player presses the keys and move the players
+        pressed_keys = pygame.key.get_pressed()
+        if is_playing and not is_reset:
+            if pressed_keys[pygame.K_w] and not pressed_keys[pygame.K_s]:
+                player_left_speed = -7
+            elif pressed_keys[pygame.K_s] and not pressed_keys[pygame.K_w]:
+                player_left_speed = 7
+            else:
+                player_left_speed = 0
 
-        if is_playing and is_reset == False:
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_DOWN or event.key == pygame.K_k:
-                    player_right_speed += 7
-                elif event.key == pygame.K_UP or event.key == pygame.K_i:
-                    player_right_speed -= 7
-            elif event.type == pygame.KEYUP:
-                if event.key == pygame.K_DOWN or event.key == pygame.K_k:
-                    player_right_speed -= 7
-                elif event.key == pygame.K_UP or event.key == pygame.K_i:
-                    player_right_speed += 7
+            if pressed_keys[pygame.K_UP] and not pressed_keys[pygame.K_DOWN]:
+                player_right_speed = -7
+            elif pressed_keys[pygame.K_DOWN] and not pressed_keys[pygame.K_UP]:
+                player_right_speed = 7
+            else:
+                player_right_speed = 0
 
-        if event.type == ADD_OBSTACLE_EVENT and is_playing and is_reset == False:
+        if event.type == ADD_OBSTACLE_EVENT and is_playing and not is_reset:
             obstacle_exists = True
-            obstacle.center = (random.randint(100, WINDOW_WIDTH-100), random.randint(100, WINDOW_HEIGHT-100)) # Randomize the position
+            obstacle = create_obstacle()
 
     # Calling the functions
     ball_bounce()
@@ -290,30 +316,39 @@ while running:
         pygame.draw.rect(WINDOW, WHITE, player_left)
         pygame.draw.rect(WINDOW, WHITE, player_right)
         pygame.draw.ellipse(WINDOW, WHITE, ball)
-        pygame.draw.aaline(WINDOW, WHITE, (WINDOW_WIDTH/2,0), (WINDOW_WIDTH/2, WINDOW_HEIGHT))
+        pygame.draw.aaline(WINDOW, WHITE, (WINDOW_WIDTH/2, 0),
+                           (WINDOW_WIDTH/2, WINDOW_HEIGHT))
+
+        # Drawing the obstacle
+        if obstacle_exists and not is_reset and not is_game_over:
+            draw_obstacle(obstacle)
 
         # Drawing and updating the score
-        player_left_text = SCORE_FONT.render(f'{player_left_score}', False, WHITE)
-        WINDOW.blit(player_left_text,(WINDOW_WIDTH/2-60, WINDOW_HEIGHT/2-20))
+        player_left_text = SCORE_FONT.render(
+            f'{player_left_score}', False, WHITE)
+        WINDOW.blit(player_left_text, (WINDOW_WIDTH/2-60, WINDOW_HEIGHT/2-20))
 
-        player_right_text = SCORE_FONT.render(f'{player_right_score}', False, WHITE)
-        WINDOW.blit(player_right_text,(WINDOW_WIDTH/2+50, WINDOW_HEIGHT/2-20))
+        player_right_text = SCORE_FONT.render(
+            f'{player_right_score}', False, WHITE)
+        WINDOW.blit(player_right_text, (WINDOW_WIDTH/2+50, WINDOW_HEIGHT/2-20))
 
         # Drawing the reset text
         if is_reset and player_left_score == 0 and player_right_score == 0:
             reset_text = SCORE_FONT.render(f'Press Space', False, WHITE)
-            WINDOW.blit(reset_text, (WINDOW_WIDTH//2 - reset_text.get_width() // 2, 240))
+            WINDOW.blit(reset_text, (WINDOW_WIDTH//2 -
+                        reset_text.get_width() // 2, 240))
     else:
         # Drawing the start screen
         instructions_left = SCORE_FONT.render(f'Left Player   =   W  &  S  Key', False, WHITE)
         instructions_right = SCORE_FONT.render(f'Right Player   =   I  &  K  or  Arrowkeys', False, WHITE)
         WINDOW.blit(GAME_NAME, (WINDOW_WIDTH//2 - GAME_NAME.get_width() // 2, 100))
-        WINDOW.blit(instructions_left,(WINDOW_WIDTH//2 - instructions_left.get_width() // 2, 280))
-        WINDOW.blit(instructions_right,(WINDOW_WIDTH//2 - instructions_right.get_width() // 2, 340))
+        WINDOW.blit(instructions_left, (WINDOW_WIDTH//2 - instructions_left.get_width() // 2, 280))
+        WINDOW.blit(instructions_right, (WINDOW_WIDTH//2 - instructions_right.get_width() // 2, 340))
         WINDOW.blit(START_PROMPT, (WINDOW_WIDTH//2 - START_PROMPT.get_width() // 2, 500))
 
     # Checking the score and stopping the game if it reaches 5
     if player_left_score == 5 or player_right_score == 5:
+        is_playing = False
         is_game_over = True
 
     # Save the time, update the scores, displaying the game over screen and the winner
@@ -330,7 +365,7 @@ while running:
             is_score_saved = True
 
         scores = load_scores()
-        scores.sort(key=lambda s: s[1]) # Sort by game_duration, 1 index in the list, 0 is name
+        scores.sort(key=lambda s: s[1])  # Sort by game_duration, 1 index in the list, 0 is name
 
         WINDOW.fill(BACKGROUND_COLOR)
 
@@ -340,23 +375,21 @@ while running:
             winner_text = GAME_OVER_FONT.render(f'The Winner is {player_left_name}', False, WHITE)
         elif player_right_score == 5:
             winner_text = GAME_OVER_FONT.render(f'The Winner is {player_right_name}', False, WHITE)
-        WINDOW.blit(winner_text,(WINDOW_WIDTH//2 - winner_text.get_width() // 2, 100))
+        WINDOW.blit(winner_text, (WINDOW_WIDTH//2 - winner_text.get_width() // 2, 100))
 
         scoreboard_text = SCORE_FONT.render(f'--  Scoreboard  --', False, WHITE)
-        WINDOW.blit(scoreboard_text,(WINDOW_WIDTH//2 - scoreboard_text.get_width() // 2, 200))
-        for score_index, (name, game_duration) in enumerate(scores): # enumerate gives the index and the value
+        WINDOW.blit(scoreboard_text, (WINDOW_WIDTH//2 - scoreboard_text.get_width() // 2, 200))
+        
+        for score_index, (name, game_duration) in enumerate(scores):  # enumerate gives the index and the value
             score_text = SCORE_FONT.render(f'{name}  -  {game_duration}s', False, WHITE)
-            WINDOW.blit(score_text,(WINDOW_WIDTH//2 - score_text.get_width() // 2, 255+ score_index *40))
+            WINDOW.blit(score_text, (WINDOW_WIDTH//2 - score_text.get_width() // 2, 255 + score_index * 40))
 
-        WINDOW.blit(START_PROMPT,(WINDOW_WIDTH//2 - START_PROMPT.get_width() // 2, 500))
+        WINDOW.blit(START_PROMPT, (WINDOW_WIDTH//2 - START_PROMPT.get_width() // 2, 500))
 
-    # Drawing the obstacle
-    if obstacle_exists:
-        pygame.draw.rect(WINDOW, WHITE, obstacle)
-
+    # Drawing the crt lines
     CRT_IMAGE.set_alpha(random.randint(50, 65))
     create_crt_lines()
-    WINDOW.blit(CRT_IMAGE, (0,0))
+    WINDOW.blit(CRT_IMAGE, (0, 0))
 
     pygame.display.update()
 
