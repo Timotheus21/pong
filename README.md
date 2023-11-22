@@ -24,7 +24,7 @@ This is a simple implementation of the classic Pong game using Python and the Py
 ## Controls
 
 - Player 1: Use the **W** and **S** keys to move up and down.
-- Player 2: Use the **I** and **K** keys or the Up and Down arrow keys to move up and down.
+- Player 2: Use the **Arrow Up** and **Arrow Down** keys to move up and down.
 - Press **Enter** to start the game.
 - Press **Space** to reset the game.
 
