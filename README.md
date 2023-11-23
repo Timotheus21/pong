@@ -11,6 +11,9 @@ This is a simple implementation of the classic Pong game using Python and the Py
 - Game over when a player reaches 5 points
 - Scoreboard showing top 5 scores
 
+## Visuals
+![Pong](/graphics/pong.png)
+
 ## How to Run
 
 1. Make sure you have Python installed on your system.
