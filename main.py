@@ -34,6 +34,10 @@ def ball_bounce():
     # Reverts the y ball direction if it hits the game windows top or bottom
     if ball.top <= 0 or ball.bottom >= WINDOW_HEIGHT:
         ball_speed_y *= -1
+        if ball.top <= 0:
+            ball.top = 0
+        elif ball.bottom >= WINDOW_HEIGHT:
+            ball.bottom = WINDOW_HEIGHT
 
     if ball.colliderect(player_left):
         bounce_off_rectangle(player_left)
@@ -245,6 +249,7 @@ ball_speed_x = 6 * random.choice((1, -1))
 ball_speed_y = 6 * random.choice((1, -1))
 
 ADD_OBSTACLE_EVENT = pygame.USEREVENT + 1  # Custom event
+SPEED_UP_BALL_EVENT = pygame.USEREVENT + 2
 SCORE_FILE = "scores.txt"
 START_PROMPT = SCORE_FONT.render(f'Press Enter To Start', False, WHITE)
 GAME_NAME = GAME_OVER_FONT.render(f'PONG', False, WHITE)
@@ -276,8 +281,8 @@ while running:
                 is_reset = False
                 obstacle_exists = False
                 obstacle = None
-                pygame.time.set_timer(ADD_OBSTACLE_EVENT,
-                                      15000)  # Every 15 seconds
+                pygame.time.set_timer(ADD_OBSTACLE_EVENT,15000)  # Every 15 seconds
+                pygame.time.set_timer(SPEED_UP_BALL_EVENT, 30000)
 
         # Check if the player presses the keys and move the players
         pressed_keys = pygame.key.get_pressed()
@@ -299,6 +304,9 @@ while running:
         if event.type == ADD_OBSTACLE_EVENT and is_playing and not is_reset:
             obstacle_exists = True
             obstacle = create_obstacle()
+
+        if event.type == SPEED_UP_BALL_EVENT and is_playing and not is_reset:
+            ball_speed_x *= 1.2
 
     # Calling the functions
     ball_bounce()
