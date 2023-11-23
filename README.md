@@ -34,6 +34,7 @@ This is a simple implementation of the classic Pong game using Python and the Py
 - Players must move their paddles up and down to hit the ball.
 - If a player misses the ball, the other player gets a point.
 - After every 15 seconds a obstacle appears randomly placed on the playfield.
+- After every 30 seconds the ball slightly speeds up.
 - The game ends when a player reaches 5 points.
 
 ## Code Structure
