@@ -143,6 +143,9 @@ def get_player_name(text, player_number):
                     text = ""  # Empty the text
                 if event.key == pygame.K_BACKSPACE:
                     text = text[:-1]  # Remove the last character
+                elif event.key == pygame.K_ESCAPE:  # If the key is escape
+                    pygame.quit()
+                    quit()
                 elif event.key == pygame.K_RETURN:  # If the key is enter
                     if not text == "":
                         is_active = False
@@ -263,6 +266,11 @@ while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
+
+        if event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_ESCAPE:
+                pygame.quit()
+                quit()
 
         # Start the game if enter is pressed
         if event.type == pygame.KEYDOWN:
